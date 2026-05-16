@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>XAUUSD Workspace</title>
+    
+    <!-- Mempercepat koneksi awal ke TradingView secara aman -->
+    <link rel="preconnect" href="https://s3.tradingview.com">
+    <link rel="preconnect" href="https://savdata.tradingview.com">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            /* Tema Terang */
+            --bg-body: #f1f5f9;
+            --bg-panel: rgba(255, 255, 255, 0.6);
+            --bg-item: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: rgba(0, 0, 0, 0.08);
+            --chart-bg: #ffffff;
+        }
+
+        body, html {
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background-color: var(--bg-body); 
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .glass-panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); 
+            transition: all 0.3s ease;
+        }
+
+        /* Watermark Mask dinamis sesuai tema */
+        .tv-watermark-mask {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 140px;
+            height: 32px;
+            background-color: var(--chart-bg);
+            z-index: 50;
+            border-top-right-radius: 6px;
+        }
+
+        #charts-grid::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Isolasi Render */
+        .chart-cell-optim {
+            contain: layout style paint; 
+            transform: translateZ(0); 
+            backface-visibility: hidden;
+            will-change: transform, opacity;
+        }
+
+        /* METODE DEEP OFF-SCREEN */
+        .off-screen-chart {
+            position: absolute !important;
+            top: -9999px !important;
+            left: -9999px !important;
+            width: 100% !important;
+            height: 100% !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            z-index: -50 !important;
+            transform: translate3d(0,0,0) !important;
+        }
+
+        /* --- LOGIKA PRATINJAU INTEGRATED (DIBUAT SAMA PERSIS UNTUK SEMUA DEVICE) --- */
+        .preview-active-grid {
+            position: fixed !important;
+            top: calc(4vh + 4.5rem) !important; 
+            bottom: auto !important;
+            left: 0 !important;
+            right: 0 !important;
+            margin: 0 auto !important;
+            width: 90vw !important; 
+            max-width: 1400px !important; 
+            height: calc(92vh - 4.5rem) !important; 
+            z-index: 110 !important;
+            border-radius: 0 0 1.25rem 1.25rem !important; 
+            box-shadow: 0 40px 80px -15px rgba(0,0,0,0.4) !important;
+            
+            transition: opacity 0.2s ease-out, transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), top 0.35s cubic-bezier(0.25, 1, 0.5, 1), width 0.35s cubic-bezier(0.25, 1, 0.5, 1), height 0.35s cubic-bezier(0.25, 1, 0.5, 1) !important;
+            will-change: transform, opacity, top, left, width, height;
+            transform: translateZ(0); 
+            
+            background-color: var(--bg-panel) !important; 
+            backdrop-filter: blur(12px) !important;
+            gap: 1px !important;
+            padding: 5px !important; 
+            overflow: hidden !important;
+            border: 1px solid var(--border-color) !important;
+            border-top: none !important; 
+        }
+
+        .preview-active-grid > div {
+            border-radius: 0.6rem !important; 
+            background: var(--chart-bg) !important;
+            overflow: hidden !important; 
+        }
+
+        .preview-active-grid [id^="tv_chart_"] {
+            position: absolute !important;
+            transform: scale(0.85) !important; 
+            transform-origin: top left !important;
+            width: calc(117.65% + 60px) !important; 
+            height: calc(117.65% + 40px) !important; 
+            top: -36px !important;  
+            left: -51px !important; 
+            transition: none !important;
+        }
+
+        .preview-active-grid .tv-watermark-mask {
+            display: none !important;
+        }
+        
+        .preview-active-header {
+            position: fixed !important;
+            top: 4vh !important; 
+            left: 0 !important;
+            right: 0 !important;
+            margin: 0 auto !important;
+            width: 90vw !important; 
+            max-width: 1400px !important; 
+            height: 4.5rem !important;
+            z-index: 120 !important;
+            border-radius: 1.25rem 1.25rem 0 0 !important; 
+            padding: 0 1.5rem !important; 
+            background: var(--bg-panel) !important;
+            backdrop-filter: blur(20px) !important;
+            border: 1px solid var(--border-color) !important;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.03) !important;
+            
+            transition: opacity 0.2s ease-out, transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), top 0.35s cubic-bezier(0.25, 1, 0.5, 1), width 0.35s cubic-bezier(0.25, 1, 0.5, 1) !important;
+            display: flex !important;
+            align-items: center !important;
+            will-change: transform, opacity, top, width;
+            transform: translateZ(0);
+        }
+
+        .animating-now, .animating-now * {
+            pointer-events: none !important;
+        }
+
+        /* Label Aset */
+        .asset-label {
+            color: var(--text-main);
+            transition: color 0.3s ease;
+        }
+        .asset-muted {
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200 flex flex-col h-screen overflow-hidden">
+
+    <!-- Header Block Menu Utama -->
+    <header class="p-1.5 md:p-2 shrink-0 z-20 relative">
+        <div class="glass-panel flex items-center w-full rounded-md p-1 md:p-1.5">
+            <!-- Bagian Kiri: Identitas Aset -->
+            <div class="flex items-baseline ml-2 md:ml-3">
+                <span class="text-[#2962ff] text-[13px] md:text-[14px] font-black mr-1.5 uppercase tracking-tighter">Gold</span>
+                <span class="asset-muted text-[11px] md:text-[12px] font-medium">/ U.S. Dollar</span>
+            </div>
+
+            <div class="flex-grow"></div>
+
+            <!-- Teks ini sekarang akan selalu tampil di HP, tidak disembunyikan lagi -->
+            <div class="items-center flex">
+                <span class="asset-muted text-[11px] md:text-[12px] mr-2 font-medium">commodity cfd</span>
+                <span class="asset-label text-[12px] md:text-[13px] font-bold mr-2 tracking-wide drop-shadow-sm">FOREXCOM</span>
+                <div class="w-4 h-4 rounded-full bg-[#089981] flex items-center justify-center text-white text-[10px] mr-2 shrink-0 shadow-sm">
+                    <span class="italic font-serif font-bold">e</span>
+                </div>
+                <div class="w-px h-4 bg-slate-300/50 mx-2"></div>
+            </div>
+
+            <!-- Tombol Pratinjau: Teks "Pratinjau" sekarang selalu tampil -->
+            <button onclick="togglePreviewModal()" class="flex items-center gap-1.5 bg-blue-500 text-white hover:bg-blue-600 px-3 py-1.5 rounded-md text-[11px] md:text-[12px] font-bold transition-all shadow-sm mr-2 focus:outline-none active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                <span class="inline-block uppercase tracking-wider">Pratinjau</span>
+            </button>
+
+            <!-- Layout Controls -->
+            <div class="flex items-center gap-0.5 bg-white/40 p-0.5 rounded-md border border-white/50 shadow-sm">
+                <button id="btn-layout-1" onclick="changeLayout('1')" class="layout-btn p-1.5 asset-muted hover:text-blue-600 hover:bg-white rounded-md transition-all focus:outline-none" title="1 Chart">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
+                </button>
+                <button id="btn-layout-2v" onclick="changeLayout('2v')" class="layout-btn p-1.5 asset-muted hover:text-blue-600 hover:bg-white rounded-md transition-all focus:outline-none" title="2 Charts Vertikal">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
+                </button>
+                <!-- Tombol Layout 4 sekarang selalu tampil di HP -->
+                <button id="btn-layout-4" onclick="changeLayout('4')" class="layout-btn p-1.5 asset-muted hover:text-blue-600 hover:bg-white rounded-md transition-all focus:outline-none block" title="4 Charts Grid">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line><line x1="3" y1="12" x2="21" y2="12"></line></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Area Grafik Utama -->
+    <main id="main-canvas" class="flex-grow w-full relative p-1 md:p-1.5 z-10 overflow-hidden">
+        <div id="charts-grid" class="w-full h-full grid gap-[2px]" data-current-layout=""></div>
+    </main>
+
+    <!-- ELEMEN PRATINJAU -->
+    <div id="preview-backdrop" class="fixed inset-0 z-[100] hidden bg-white/70 backdrop-blur-2xl transition-all duration-300 opacity-0"></div>
+    
+    <div id="preview-header" class="hidden justify-between items-center opacity-0">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-blue-500 flex items-center justify-center shrink-0 shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </div>
+            <div class="flex flex-col justify-center">
+                <h2 class="asset-label font-black text-[15px] tracking-tight leading-tight uppercase">Pratinjau Workspace</h2>
+                <p class="asset-muted text-[10px] font-bold opacity-80 uppercase">Clean HD Mode</p>
+            </div>
+        </div>
+        <button onclick="togglePreviewModal()" class="flex items-center justify-center bg-red-500 text-white w-8 h-8 rounded-full transition-all focus:outline-none group shrink-0 shadow-md">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="group-hover:rotate-90 transition-transform duration-300"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+    </div>
+
+    <!-- Script Utama TradingView -->
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <script type="text/javascript">
+        const layouts = {
+            '1':  { cols: 1, rows: 1, count: 1 },
+            '2v': { cols: 2, rows: 1, count: 2 },
+            '2h': { cols: 1, rows: 2, count: 2 },
+            '4':  { cols: 2, rows: 2, count: 4 }
+        };
+
+        let isChartLoaded = [false, false, false, false];
+
+        // --- SISTEM ANTREAN ANTI-BLOKIR (FIX ERROR 403 CLOUDFRONT) ---
+        let chartQueue = [];
+        let isProcessingQueue = false;
+
+        function processQueue() {
+            if (isProcessingQueue || chartQueue.length === 0) return;
+            isProcessingQueue = true;
+            
+            const index = chartQueue.shift();
+            createTVWidget(`tv_chart_${index}`, '180');
+            isChartLoaded[index] = true;
+            
+            // Jeda 800 milidetik antar request render chart agar server CloudFront tidak memblokir (Rate Limit)
+            setTimeout(() => {
+                isProcessingQueue = false;
+                processQueue();
+            }, 800); 
+        }
+
+        function queueChart(index) {
+            if (isChartLoaded[index] || chartQueue.includes(index)) return;
+            chartQueue.push(index);
+            processQueue();
+        }
+        // -------------------------------------------------------------
+
+        function createTVWidget(containerId, interval) {
+            new TradingView.widget({
+                "autosize": true,
+                "symbol": "FOREXCOM:XAUUSD",
+                "interval": interval,
+                "timezone": "Asia/Jakarta",
+                "theme": "light",
+                "style": "1",
+                "locale": "id",
+                "enable_publishing": false,
+                "backgroundColor": "#ffffff", 
+                "gridColor": "#f0f3fa",
+                "hide_top_toolbar": false, 
+                "hide_side_toolbar": false,
+                "hide_legend": false,
+                "container_id": containerId,
+                "save_image": false,
+                "hide_volume": true
+            });
+        }
+
+        function forceReinitCharts(layoutType) {
+            const config = layouts[layoutType];
+            for (let i = 0; i < 4; i++) {
+                const cell = document.getElementById(`cell_${i}`);
+                if (i < config.count) {
+                    const container = document.getElementById(`tv_chart_${i}`);
+                    container.innerHTML = ''; 
+                    isChartLoaded[i] = false;
+                    queueChart(i);
+                }
+            }
+        }
+
+        function setupChartsDOM() {
+            const grid = document.getElementById('charts-grid');
+            if (!grid) return; 
+            grid.innerHTML = ''; 
+            for (let i = 0; i < 4; i++) {
+                const cell = document.createElement('div');
+                cell.id = `cell_${i}`;
+                cell.className = "chart-cell-optim w-full h-full bg-white rounded-md shadow-sm border border-slate-200/40 overflow-hidden relative off-screen-chart transition-all";
+                
+                const chartContainer = document.createElement('div');
+                chartContainer.id = `tv_chart_${i}`;
+                chartContainer.className = "w-full h-full absolute inset-0";
+
+                const watermarkMask = document.createElement('div');
+                watermarkMask.className = "tv-watermark-mask";
+
+                cell.appendChild(chartContainer);
+                cell.appendChild(watermarkMask); 
+                grid.appendChild(cell);
+            }
+        }
+
+        function changeLayout(layoutType) {
+            const grid = document.getElementById('charts-grid');
+            if (!grid || grid.dataset.currentLayout === layoutType) return;
+            
+            grid.dataset.currentLayout = layoutType;
+            localStorage.setItem('saved_workspace_layout', layoutType);
+
+            document.querySelectorAll('.layout-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+                btn.classList.add('asset-muted');
+            });
+            const activeBtn = document.getElementById(`btn-layout-${layoutType}`);
+            if(activeBtn) {
+                activeBtn.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+                activeBtn.classList.remove('asset-muted');
+            }
+
+            const config = layouts[layoutType];
+            const activeCount = config.count;
+            
+            /* LOGIKA SAMA PERSIS: Memaksa Grid tetap sama seperti desktop (tidak ada penumpukan di HP) */
+            grid.style.gridTemplateColumns = `repeat(${config.cols}, minmax(0, 1fr))`;
+            grid.style.gridTemplateRows = `repeat(${config.rows}, minmax(0, 1fr))`;
+            grid.classList.remove('overflow-y-auto', 'pb-4');
+
+            for (let i = 0; i < 4; i++) {
+                const cell = document.getElementById(`cell_${i}`);
+                if (!cell) continue;
+                if (i < activeCount) {
+                    cell.classList.remove('off-screen-chart');
+                    queueChart(i);
+                } else {
+                    cell.classList.add('off-screen-chart');
+                }
+            }
+            window.dispatchEvent(new Event('resize'));
+        }
+
+        function safeLazyLoader() {
+            // Background pre-loading yang aman (dimasukkan ke antrean perlahan setelah 2 detik)
+            setTimeout(() => {
+                for (let i = 0; i < 4; i++) {
+                    queueChart(i);
+                }
+            }, 2000); 
+        }
+
+        window.onload = function() {
+            setupChartsDOM(); 
+            const lastSavedLayout = localStorage.getItem('saved_workspace_layout') || '1';
+            changeLayout(lastSavedLayout);
+            safeLazyLoader();
+        };
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                const grid = document.getElementById('charts-grid');
+                if(grid && grid.dataset.currentLayout) {
+                    const config = layouts[grid.dataset.currentLayout];
+                    /* LOGIKA SAMA PERSIS: Memaksa Grid tetap sama seperti desktop saat di-resize */
+                    grid.style.gridTemplateColumns = `repeat(${config.cols}, minmax(0, 1fr))`;
+                    grid.style.gridTemplateRows = `repeat(${config.rows}, minmax(0, 1fr))`;
+                    grid.classList.remove('overflow-y-auto', 'pb-4');
+                }
+            }, 100); 
+        });
+
+        function togglePreviewModal() {
+            const gridContainer = document.getElementById('charts-grid');
+            const backdrop = document.getElementById('preview-backdrop');
+            const header = document.getElementById('preview-header');
+            const mainCanvas = document.getElementById('main-canvas');
+
+            if (!gridContainer || !backdrop || !header) return;
+
+            document.body.classList.add('animating-now');
+
+            if (backdrop.classList.contains('hidden')) {
+                backdrop.classList.remove('hidden');
+                header.classList.remove('hidden');
+                header.classList.add('preview-active-header', 'flex'); 
+                gridContainer.classList.add('preview-active-grid');
+                if (mainCanvas) mainCanvas.style.zIndex = "110";
+                window.dispatchEvent(new Event('resize'));
+
+                requestAnimationFrame(() => {
+                    backdrop.classList.remove('opacity-0');
+                    header.classList.remove('opacity-0');
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize')); 
+                        document.body.classList.remove('animating-now');
+                    }, 120); 
+                });
+            } else {
+                backdrop.classList.add('opacity-0');
+                header.classList.add('opacity-0');
+                setTimeout(() => {
+                    gridContainer.classList.remove('preview-active-grid');
+                    header.classList.remove('preview-active-header', 'flex');
+                    backdrop.classList.add('hidden');
+                    header.classList.add('hidden');
+                    if (mainCanvas) mainCanvas.style.zIndex = "10";
+                    window.dispatchEvent(new Event('resize'));
+                    document.body.classList.remove('animating-now');
+                }, 120); 
+            }
+        }
+    </script>
+</body>
+</html>
